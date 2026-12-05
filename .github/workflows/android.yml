@@ -28,13 +28,14 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses || true
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Fix Java and Kotlin targets
+
+      - name: Fix Java Kotlin and Material targets
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
-          p = Path("source/JeniusStudyAndroid/app/build.gradle.kts")
-          s = p.read_text()
+          gradle_file = Path("source/JeniusStudyAndroid/app/build.gradle.kts")
+          s = gradle_file.read_text()
 
           addition = """
               compileOptions {
@@ -46,10 +47,22 @@ jobs:
               }
           """
 
-          s = s.replace("android {", "android {" + addition, 1)
-          p.write_text(s)
-          print("Java and Kotlin targets set to 17")
+          if "sourceCompatibility = JavaVersion.VERSION_17" not in s:
+              s = s.replace("android {", "android {" + addition, 1)
+          gradle_file.write_text(s)
+
+          kotlin_file = Path("source/JeniusStudyAndroid/app/src/main/java/id/jeniusstudy/app/MainActivity.kt")
+          s = kotlin_file.read_text()
+
+          annotation = "@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)\n"
+
+          if not s.startswith("@file:OptIn"):
+              s = annotation + s
+
+          kotlin_file.write_text(s)
+          print("Material 3 experimental API enabled")
           PY
+
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
